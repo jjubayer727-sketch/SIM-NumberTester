@@ -496,4 +496,5 @@ warn_on_root = 1
 #   Environment variable overrides have priority over profile overrides.
 
 # Use the already installed Android SDK tools
+# android.accept_sdk_license = False
 android.accept_sdk_license = True
