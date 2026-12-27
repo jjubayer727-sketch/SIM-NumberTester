@@ -1,75 +1,42 @@
-name: Build SIM Number Tester APK
+name: Build Kivy APK
 
 on:
-  workflow_dispatch:
   push:
-    branches:
-      - main
+  workflow_dispatch:
 
 jobs:
   build:
-    runs-on: ubuntu-22.04
-
-    env:
-      ANDROID_HOME: /usr/local/lib/android/sdk
-      ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
+    runs-on: ubuntu-24.04
 
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v5
+      - uses: actions/checkout@v4
 
-      - name: Setup Java
-        uses: actions/setup-java@v5
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: "17"
+          java-version: '17'
 
-      - name: Setup Python
-        uses: actions/setup-python@v6
-        with:
-          python-version: "3.11"
-
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
-        with:
-          packages: |
-            platforms;android-34
-            build-tools;34.0.0
-            platform-tools
-            cmdline-tools;latest
-
-      - name: Install Buildozer
+      - name: Install dependencies
         run: |
-          python -m pip install --upgrade pip
-          python -m pip install buildozer==1.5.0 Cython==0.29.36
+          sudo apt-get update
+          sudo apt-get install -y git zip unzip autoconf automake autopoint gettext libtool libtool-bin libltdl-dev pkg-config cmake zlib1g-dev libncurses-dev libffi-dev libssl-dev
+          pip install buildozer==1.6.0 cython==3.0.12 setuptools
 
-      - name: Fix SDK Manager path
+      - name: Set API 34 and accept license
         run: |
-          SDK="$ANDROID_HOME"
-          mkdir -p "$SDK/tools/bin"
-          ln -sf "$SDK/cmdline-tools/latest/bin/sdkmanager" "$SDK/tools/bin/sdkmanager"
-          "$SDK/tools/bin/sdkmanager" --version
-
-      - name: Configure Android 14
-        run: |
-          cat >> buildozer.spec <<'EOF'
-
-          android.sdk_path = /usr/local/lib/android/sdk
-          android.api = 34
-          android.minapi = 24
-          android.ndk = 28c
-          android.ndk_api = 24
-          android.accept_sdk_license = True
-          android.skip_update = False
-          EOF
+          sed -i '/^#\? *android\.\(api\|minapi\|accept_sdk_license\) *=/d' buildozer.spec
+          sed -i '/^\[app\]/a android.api = 34\nandroid.minapi = 24\nandroid.accept_sdk_license = True' buildozer.spec
 
       - name: Build APK
         run: |
+          unset ANDROID_HOME ANDROID_SDK_ROOT ANDROID_NDK_HOME
           buildozer -v android debug
 
-      - name: Upload APK
-        uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v4
         with:
-          name: SIM-Number-Tester-APK
+          name: apk
           path: bin/*.apk
-          if-no-files-found: error
