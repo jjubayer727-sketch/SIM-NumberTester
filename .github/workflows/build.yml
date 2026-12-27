@@ -24,7 +24,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y git zip unzip autoconf automake autopoint gettext libtool libtool-bin libltdl-dev pkg-config cmake zlib1g-dev libncurses-dev libffi-dev libssl-dev
-          pip install buildozer==1.6.0 cython==3.0.12 setuptools
+                    pip install buildozer==1.6.0 cython==0.29.37 setuptools
 
       - name: Set API 34 and accept license
         run: |
